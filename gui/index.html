@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Focus Quest</title>
+<link rel="stylesheet" href="css/styles.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.2/anime.min.js"></script>
+</head>
+<body>
+
+<!-- ===== AMBIENT STARFIELD ===== -->
+<canvas id="starfield"></canvas>
+
+<!-- ===== TITLEBAR ===== -->
+<div id="titlebar">
+  <div class="tb-brand"><span class="logo" data-ico="zap"></span>Focus Quest</div>
+  <div class="tb-controls">
+    <button class="tb-btn" id="tb-min" data-ico="minimize" title="Minimizează"></button>
+    <button class="tb-btn" id="tb-max" data-ico="maximize" title="Maximizează"></button>
+    <button class="tb-btn close" id="tb-close" data-ico="x" title="Închide"></button>
+  </div>
+</div>
+
+<div id="shell">
+  <!-- ===== SIDEBAR ===== -->
+  <aside id="sidebar">
+    <div class="sidebar-brand">
+      <span class="sb-logo" data-ico="zap"></span>
+      <span class="sb-title">Focus Quest</span>
+      <button class="sb-toggle" id="sb-toggle" title="Restrânge meniul" data-ico="menu"></button>
+    </div>
+    <div class="hero-card">
+      <div class="hero-top">
+        <div class="avatar-ring" id="hero-avatar-ring" style="--xp-pct:0">
+          <div class="avatar" id="hero-avatar">P</div>
+        </div>
+        <div class="hero-id">
+          <div class="hero-name" id="hero-name">Player</div>
+          <div class="hero-rank" id="hero-rank"></div>
+        </div>
+      </div>
+      <div class="xp-block">
+        <div class="xp-row"><span>XP</span><b><span id="hero-xp-cur">0</span> / <span id="hero-xp-max">100</span></b></div>
+        <div class="bar xp"><span id="hero-xp-bar" style="width:0%"></span></div>
+      </div>
+      <div class="xp-block">
+        <div class="xp-row"><span>HP</span><b id="hero-hp-val">100</b></div>
+        <div class="bar hp"><span id="hero-hp-bar" style="width:100%"></span></div>
+      </div>
+      <div class="hero-chips">
+        <div class="chip coin"><span class="k" data-ico="coin"></span><span class="v" id="chip-coin">0</span></div>
+        <div class="chip streak"><span class="k" data-ico="flame"></span><span class="v" id="chip-streak">0</span></div>
+        <div class="chip sp"><span class="k" data-ico="star"></span><span class="v" id="chip-sp">0</span></div>
+      </div>
+    </div>
+
+    <div class="nav-label">Meniu</div>
+    <div class="nav-item active" data-page="dashboard"><span data-ico="home"></span>Dashboard</div>
+    <div class="nav-item" data-page="quests"><span data-ico="sword"></span>Quest-uri<span class="badge" id="badge-quests">0</span></div>
+    <div class="nav-item" data-page="focus"><span data-ico="timer"></span>Focus</div>
+    <div class="nav-item" data-page="goals"><span data-ico="target"></span>Obiective</div>
+
+    <div class="nav-label">Progresie</div>
+    <div class="nav-item" data-page="skills"><span data-ico="tree"></span>Skill Tree<span class="badge" id="badge-skills">0</span></div>
+    <div class="nav-item" data-page="shop"><span data-ico="cart"></span>Magazin</div>
+    <div class="nav-item" data-page="stats"><span data-ico="chart"></span>Statistici</div>
+
+    <div class="sidebar-spacer"></div>
+    <div class="nav-item" data-page="settings"><span data-ico="gear"></span>Setări</div>
+  </aside>
+
+  <!-- ===== MAIN ===== -->
+  <main id="main">
+
+    <!-- DASHBOARD -->
+    <section class="page active" id="page-dashboard">
+      <div class="page-head row between">
+        <div>
+          <div class="page-title" id="dash-greet">Salut 👋</div>
+          <div class="page-sub" id="dash-sub"></div>
+        </div>
+        <button class="btn btn-primary" id="dash-focus-btn"><span data-ico="play"></span>Focus acum</button>
+      </div>
+
+      <div class="grid grid-4" id="dash-stats"></div>
+
+      <div class="section-head"><h3>Obiective</h3></div>
+      <div class="grid grid-3" id="dash-goals"></div>
+
+      <div id="dash-boss"></div>
+      <div id="dash-daily-focus"></div>
+
+      <div class="section-head">
+        <h3 id="dash-quest-title">Quest-uri prioritare</h3>
+        <button class="btn btn-ghost btn-sm" id="btn-new-quest"><span data-ico="plus"></span>Quest nou</button>
+      </div>
+      <div id="dash-quests"></div>
+
+      <div class="dash-brain-dump">
+        <div class="section-head"><h3>Brain Dump rapid</h3></div>
+        <div class="row gap-sm">
+          <input class="input" id="dash-bd-input" placeholder="Scrie orice îți trece prin cap..." style="flex:1">
+          <button class="btn btn-ghost btn-sm" id="dash-bd-save"><span data-ico="save"></span>Salvează</button>
+        </div>
+        <div id="dash-bd-list" style="margin-top:10px"></div>
+      </div>
+    </section>
+
+    <!-- QUESTS -->
+    <section class="page" id="page-quests">
+      <div class="page-head row between">
+        <div>
+          <div class="page-title">Quest-uri</div>
+          <div class="page-sub">Sarcinile tale. Apasă pe un card ca să-l extinzi.</div>
+        </div>
+        <div class="row gap-sm">
+          <div class="view-toggles row gap-xs" style="margin-right: 8px;">
+            <button class="btn btn-ghost btn-sm active" id="btn-view-list" title="Vizualizare Listă"><span data-ico="list"></span>Listă</button>
+            <button class="btn btn-ghost btn-sm" id="btn-view-matrix" title="Matricea Eisenhower"><span data-ico="grid"></span>Matrice</button>
+          </div>
+          <button class="btn btn-ghost btn-sm" id="btn-wheel"><span data-ico="repeat"></span>Surprinde-mă</button>
+          <button class="btn btn-primary" id="btn-new-quest-2"><span data-ico="plus"></span>Quest nou</button>
+        </div>
+      </div>
+
+      <div id="quests-list-view">
+        <div class="dur-presets wrap" id="quest-filters" style="margin-bottom:18px"></div>
+        <div id="quests-brain-dump" style="display:none"></div>
+        <div id="quests-active"></div>
+        <div id="quests-done-wrap" style="display:none">
+          <div class="section-head"><h3>Completate (<span id="quests-done-count">0</span>)</h3></div>
+          <div id="quests-done"></div>
+        </div>
+      </div>
+
+      <!-- EISENHOWER MATRIX VIEW -->
+      <div id="quests-matrix-view" style="display:none">
+        <div class="matrix-grid">
+          <!-- Q1: Urgent & Important -->
+          <div class="matrix-quadrant q1" id="matrix-q1">
+            <div class="quadrant-header">
+              <span class="quadrant-badge">Q1</span>
+              <h4>Urgent & Important</h4>
+              <span class="quadrant-sub">Fă-le acum</span>
+            </div>
+            <div class="quadrant-content" id="quad-urgent-important"></div>
+          </div>
+          <!-- Q2: Important & Neurgent -->
+          <div class="matrix-quadrant q2" id="matrix-q2">
+            <div class="quadrant-header">
+              <span class="quadrant-badge">Q2</span>
+              <h4>Important & Neurgent</h4>
+              <span class="quadrant-sub">Planifică</span>
+            </div>
+            <div class="quadrant-content" id="quad-important-noturgent"></div>
+          </div>
+          <!-- Q3: Urgent & Neimportant -->
+          <div class="matrix-quadrant q3" id="matrix-q3">
+            <div class="quadrant-header">
+              <span class="quadrant-badge">Q3</span>
+              <h4>Urgent & Neimportant</h4>
+              <span class="quadrant-sub">Deleagă / Simplifică</span>
+            </div>
+            <div class="quadrant-content" id="quad-urgent-notimportant"></div>
+          </div>
+          <!-- Q4: Neurgent & Neimportant -->
+          <div class="matrix-quadrant q4" id="matrix-q4">
+            <div class="quadrant-header">
+              <span class="quadrant-badge">Q4</span>
+              <h4>Neurgent & Neimportant</h4>
+              <span class="quadrant-sub">Elimină / Când ai timp</span>
+            </div>
+            <div class="quadrant-content" id="quad-noturgent-notimportant"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FOCUS / POMODORO -->
+    <section class="page" id="page-focus">
+      <div class="page-head center">
+        <div class="page-title">Focus</div>
+        <div class="page-sub">Tehnica Pomodoro. Concentrare profundă, apoi pauză.</div>
+      </div>
+      <div class="focus-wrap">
+        <div class="dur-presets" id="dur-presets">
+          <button class="dur-preset" data-min="15">15m</button>
+          <button class="dur-preset on" data-min="25">25m</button>
+          <button class="dur-preset" data-min="45">45m</button>
+          <button class="dur-preset" data-min="60">60m</button>
+        </div>
+
+        <div class="timer-ring">
+          <svg viewBox="0 0 280 280">
+            <circle class="track-c" cx="140" cy="140" r="130"></circle>
+            <circle class="prog-c" id="timer-prog" cx="140" cy="140" r="130"></circle>
+          </svg>
+          <div class="timer-center">
+            <div class="timer-state" id="timer-state">Concentrare</div>
+            <div class="timer-time mono" id="timer-time">25:00</div>
+            <div class="timer-quest" id="timer-quest">Sesiune liberă</div>
+          </div>
+        </div>
+
+        <div class="timer-controls">
+          <button class="timer-mini" id="timer-reset" data-ico="rotate" title="Resetează"></button>
+          <button class="timer-big" id="timer-play" title="Start / Pauză"></button>
+          <button class="timer-mini" id="timer-skip" data-ico="skip" title="Sari"></button>
+        </div>
+
+        <div class="card" style="width:100%;max-width:420px">
+          <div class="field"><label>Concentrează-te pe quest</label>
+            <select class="select" id="focus-picker"></select>
+          </div>
+        </div>
+
+        <div class="body-double" id="body-double">
+          <div class="bd-head"></div>
+          <div class="bd-torso">
+            <div class="bd-arm left"></div>
+            <div class="bd-arm right"></div>
+          </div>
+          <div class="bd-desk"></div>
+          <div class="bd-label">Buddy lucrează și el...</div>
+        </div>
+
+        <!-- Ambient Sound Deck -->
+        <div class="ambient-deck">
+          <h4>Sunete ambientale</h4>
+          <div class="ambient-tracks">
+            <button class="ambient-track" data-src="lofi" title="Lo-Fi Beats">
+              <span class="at-icon">🎵</span>
+              <span class="at-name">Lo-Fi</span>
+              <div class="at-bar"><span></span></div>
+            </button>
+            <button class="ambient-track" data-src="rain" title="Ploaie">
+              <span class="at-icon">🌧️</span>
+              <span class="at-name">Ploaie</span>
+              <div class="at-bar"><span></span></div>
+            </button>
+            <button class="ambient-track" data-src="forest" title="Pădure">
+              <span class="at-icon">🌲</span>
+              <span class="at-name">Pădure</span>
+              <div class="at-bar"><span></span></div>
+            </button>
+            <button class="ambient-track" data-src="white" title="Zgomot alb">
+              <span class="at-icon">🌊</span>
+              <span class="at-name">White noise</span>
+              <div class="at-bar"><span></span></div>
+            </button>
+            <button class="ambient-track" data-src="cafe" title="Cafenea">
+              <span class="at-icon">☕</span>
+              <span class="at-name">Cafenea</span>
+              <div class="at-bar"><span></span></div>
+            </button>
+          </div>
+          <div class="ambient-volume">
+            <span>Vol</span>
+            <input type="range" id="ambient-vol-slider" min="0" max="100" value="40">
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- GOALS -->
+    <section class="page" id="page-goals">
+      <div class="page-head row between">
+        <div>
+          <div class="page-title">Obiective</div>
+          <div class="page-sub">Scopurile tale financiare și personale. Editabile oricând.</div>
+        </div>
+        <button class="btn btn-primary" id="btn-new-goal"><span data-ico="plus"></span>Obiectiv nou</button>
+      </div>
+      <div class="grid grid-2" id="goals-grid"></div>
+    </section>
+
+    <!-- SKILLS -->
+    <section class="page" id="page-skills">
+      <div class="page-head row between">
+        <div>
+          <div class="page-title">Skill Tree</div>
+          <div class="page-sub">Cheltuie Skill Points pe bonusuri pasive permanente.</div>
+        </div>
+        <div class="stat" style="padding:12px 18px">
+          <div class="s-label">Skill Points</div>
+          <div class="s-val ico-accent" style="background:none;color:var(--accent)" id="skills-sp">0</div>
+        </div>
+      </div>
+      <div class="skill-branches" id="skills-tree"></div>
+    </section>
+
+    <!-- SHOP -->
+    <section class="page" id="page-shop">
+      <div class="page-head row between">
+        <div>
+          <div class="page-title">Magazin de recompense</div>
+          <div class="page-sub">Cumpără-ți pauze și plăceri reale cu monedele câștigate.</div>
+        </div>
+        <div class="row gap-sm">
+          <div class="stat" style="padding:12px 18px"><div class="s-label">Balanță</div><div class="s-val ico-coin" style="background:none;color:var(--coin)"><span id="shop-balance">0</span></div></div>
+          <button class="btn btn-primary" id="btn-new-reward"><span data-ico="plus"></span>Reward nou</button>
+        </div>
+      </div>
+      <div class="grid grid-4" id="shop-grid"></div>
+    </section>
+
+    <!-- STATS -->
+    <section class="page" id="page-stats">
+      <div class="page-head">
+        <div class="page-title">Statistici</div>
+        <div class="page-sub">Progresul tău în timp.</div>
+      </div>
+      <div class="grid grid-4" id="stats-totals"></div>
+
+      <div class="section-head"><h3>XP — ultimele 7 zile</h3></div>
+      <div class="card"><div class="bars" id="stats-bars"></div></div>
+
+      <div class="grid grid-2" style="margin-top:14px">
+        <div class="card">
+          <div class="section-head" style="margin-top:0"><h3>Categorii active</h3></div>
+          <div id="stats-cats"></div>
+        </div>
+        <div class="card">
+          <div class="section-head" style="margin-top:0"><h3>Calendar activitate</h3></div>
+          <div class="cal" id="stats-cal"></div>
+          <div class="row gap-sm mt" style="font-size:11px;color:var(--text-4)">
+            Mai puțin
+            <span class="cal-cell"></span><span class="cal-cell l1"></span><span class="cal-cell l2"></span><span class="cal-cell l3"></span><span class="cal-cell l4"></span>
+            Mai mult
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section class="page" id="page-settings">
+      <div class="page-head">
+        <div class="page-title">Setări</div>
+        <div class="page-sub">Personalizează experiența.</div>
+      </div>
+
+      <div class="card" style="max-width:560px">
+        <div class="setting-row">
+          <div class="sr-info"><span class="sr-title">Nume personaj</span><span class="sr-desc">Cum te numești în joc</span></div>
+          <input class="input" id="set-name" style="max-width:180px">
+        </div>
+        <div class="setting-row">
+          <div class="sr-info"><span class="sr-title">Sunete</span><span class="sr-desc">Efecte audio retro</span></div>
+          <label class="toggle"><input type="checkbox" id="set-sound"><span class="track"></span><span class="thumb"></span></label>
+        </div>
+        <div class="setting-row">
+          <div class="sr-info"><span class="sr-title">Notificări Windows</span><span class="sr-desc">Alerte la level up și Pomodoro</span></div>
+          <label class="toggle"><input type="checkbox" id="set-notif"><span class="track"></span><span class="thumb"></span></label>
+        </div>
+        <div class="setting-row">
+          <div class="sr-info"><span class="sr-title">Durată Pomodoro</span><span class="sr-desc">Minute per sesiune de focus</span></div>
+          <input class="input mono" id="set-pomo" type="number" min="1" style="max-width:90px">
+        </div>
+        <div class="setting-row">
+          <div class="sr-info"><span class="sr-title">Durată pauză</span><span class="sr-desc">Minute per pauză</span></div>
+          <input class="input mono" id="set-break" type="number" min="1" style="max-width:90px">
+        </div>
+        <div class="setting-row">
+          <div class="sr-info"><span class="sr-title">Culoare accent</span><span class="sr-desc">Tema aplicației</span></div>
+          <div class="accent-swatches" id="set-swatches"></div>
+        </div>
+      </div>
+
+      <div class="section-head"><h3>Avatar</h3></div>
+      <div class="card" style="max-width:560px">
+        <div class="avatar-picker" id="avatar-picker">
+          <button class="avatar-option selected" data-avatar="warrior" title="Warrior">⚔️</button>
+          <button class="avatar-option" data-avatar="mage" title="Mage">🧙</button>
+          <button class="avatar-option" data-avatar="rogue" title="Rogue">🗡️</button>
+          <button class="avatar-option" data-avatar="ranger" title="Ranger">🏹</button>
+          <button class="avatar-option" data-avatar="paladin" title="Paladin">🛡️</button>
+          <button class="avatar-option" data-avatar="necro" title="Necromancer">💀</button>
+          <button class="avatar-option" data-avatar="druid" title="Druid">🌿</button>
+          <button class="avatar-option" data-avatar="bard" title="Bard">🎸</button>
+        </div>
+        <div style="margin-top:12px;display:flex;align-items:center;gap:10px">
+          <button class="btn btn-ghost btn-sm avatar-upload-btn" id="avatar-upload-btn"><span data-ico="upload"></span>Imagine proprie</button>
+          <input type="file" id="avatar-file-input" accept="image/*" style="display:none">
+          <span style="font-size:12px;color:var(--text-3)">PNG/JPG, max 512×512</span>
+        </div>
+      </div>
+
+      <div class="section-head"><h3>Date</h3></div>
+      <div class="card" style="max-width:560px">
+        <div class="row gap-sm wrap">
+          <button class="btn btn-ghost" id="set-export"><span data-ico="download"></span>Exportă backup</button>
+          <button class="btn btn-ghost" id="set-import"><span data-ico="upload"></span>Importă backup</button>
+          <input type="file" id="set-import-file" accept="application/json" style="display:none">
+          <button class="btn btn-danger" id="set-reset"><span data-ico="trash"></span>Resetează tot</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- ===== MODAL ===== -->
+<div class="modal-bg" id="modal-bg">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="modal-title">Modal</h3>
+      <button class="icon-btn" id="modal-x" data-ico="x"></button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" id="modal-cancel">Anulează</button>
+      <button class="btn btn-primary" id="modal-confirm">Salvează</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== LEVEL UP ===== -->
+<div id="levelup">
+  <div class="lu-card">
+    <div class="lu-burst">Level Up</div>
+    <div class="lu-num mono" id="lu-num">2</div>
+    <div class="lu-rank" id="lu-rank">Apprentice</div>
+    <div class="lu-reward" id="lu-reward">+1 Skill Point</div>
+  </div>
+</div>
+
+<!-- ===== ENERGY CHECK-IN ===== -->
+<div id="energy-overlay">
+  <div class="energy-card">
+    <div class="energy-emoji">⚡</div>
+    <h2>Cum ești azi?</h2>
+    <p>Selectează nivelul de energie — îți recomand quest-uri potrivite.</p>
+    <div class="energy-btns">
+      <button class="energy-btn" data-energy="low">😴<br><span>Scăzut</span><small>Quest-uri ușoare</small></button>
+      <button class="energy-btn" data-energy="medium">⚡<br><span>Mediu</span><small>Orice merge</small></button>
+      <button class="energy-btn" data-energy="high">🔥<br><span>Ridicat</span><small>Dă tot!</small></button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== LOOT BOX ===== -->
+<div id="lootbox-overlay">
+  <div class="lootbox-card">
+    <div class="lb-box" id="lb-box">📦</div>
+    <div class="lb-title" id="lb-title">5 quest-uri completate!</div>
+    <div class="lb-sub" id="lb-sub">Deschide cutia misterioasă...</div>
+    <div class="lb-reward" id="lb-reward"></div>
+    <button class="btn btn-primary" id="lb-collect" style="display:none;margin-top:16px">Colectează!</button>
+  </div>
+</div>
+
+<!-- ===== MINI TIMER ===== -->
+<div id="mini-timer" style="display:none">
+  <svg class="ring" viewBox="0 0 180 180">
+    <circle class="track" cx="90" cy="90" r="80"></circle>
+    <circle id="mini-prog" cx="90" cy="90" r="80"></circle>
+  </svg>
+  <div class="mt-time mono" id="mini-time">25:00</div>
+  <div class="mt-label" id="mini-state">Focus</div>
+  <button class="mt-close" id="mini-expand" title="Deschide Focus">↗</button>
+</div>
+
+<!-- ===== BRAIN DUMP FAB ===== -->
+<button class="fab-brain" id="fab-brain" title="Brain Dump · Ctrl+Space">+</button>
+
+<!-- ===== TOAST ===== -->
+<div id="toast-wrap"></div>
+
+<script src="js/icons.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/stars.js"></script>
+<script src="js/store.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
